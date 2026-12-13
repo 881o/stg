@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#070812" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef0f7" media="(prefers-color-scheme: light)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="弾幕STG">
+<title>弾幕シューティングゲーム</title>
+<link rel="icon" type="image/png" href="image/icon.png">
+<link rel="apple-touch-icon" href="image/icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <main class="stage-card">
+    <div class="hud">
+      <div class="hud-box">
+        <small>SCORE</small><strong id="scoreEl">0</strong>
+        <div class="meta"><span>HI <span id="hiEl">0</span></span><span>GRAZE <span id="grazeEl">0</span></span></div>
+      </div>
+      <div class="hud-box">
+        <small>PLAYER / BOMB</small><div class="lives" id="livesEl"></div>
+        <div class="meta"><span id="bombsEl"></span><span id="powerEl"></span></div>
+      </div>
+      <div class="hud-box boss">
+        <small>BOSS — 神罪閣下親王</small>
+        <div class="bar"><i id="bossBar"></i></div>
+        <div class="meta"><span id="bossPhase">道中</span><span id="timerEl">00:00</span></div>
+      </div>
+    </div>
+
+    <div class="play-area">
+      <div class="canvas-shell">
+        <canvas id="game" width="480" height="640" aria-label="ゲーム画面"></canvas>
+
+        <div class="overlay" id="titleOverlay">
+          <div class="badge">VERTICAL DANMAKU</div>
+          <h1 class="logo">弾幕<span>STG</span><b>DANMAKU</b></h1>
+          <p class="lead">弾幕をかき分け、グレイズで稼いでボスを落とせ。<br>全1面・ボス3形態。ショットは自動です。</p>
+          <div class="diff-row" id="diffRow" role="group" aria-label="難易度">
+            <button type="button" class="diff-btn" data-diff="easy">EASY</button>
+            <button type="button" class="diff-btn" data-diff="normal">NORMAL</button>
+            <button type="button" class="diff-btn" data-diff="hard">HARD</button>
+            <button type="button" class="diff-btn" data-diff="lunatic">LUNATIC</button>
+          </div>
+          <button type="button" class="big-btn" id="startBtn">ゲームスタート</button>
+          <p class="hint key-hint">移動：矢印 / WASD / ドラッグ<br>低速：Shift　ボム：X　ポーズ：P / Esc</p>
+          <p class="hint touch-hint">画面をドラッグして移動します</p>
+        </div>
+
+        <div class="overlay hidden" id="pauseOverlay">
+          <h2>PAUSED</h2>
+          <p class="key-hint">P / Esc で再開</p>
+          <button type="button" class="big-btn" id="resumeBtn">再開する</button>
+          <button type="button" class="sub-btn" data-action="title">タイトルへ戻る</button>
+        </div>
+
+        <div class="overlay hidden" id="endOverlay">
+          <h2 id="endTitle">GAME OVER</h2>
+          <p id="endText"></p>
+          <button type="button" class="big-btn" id="retryBtn">もう一度遊ぶ</button>
+          <button type="button" class="sub-btn" data-action="title">タイトルへ戻る</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="touch-pad">
+      <button type="button" id="touchSlow">低速<small>長押し</small></button>
+      <button type="button" id="touchBomb">ボム</button>
+      <button type="button" id="touchPause">ポーズ</button>
+    </div>
+  </main>
+
+  <aside class="side">
+    <section class="card">
+      <h2>遊び方</h2>
+      <ul>
+        <li><kbd>←↑↓→</kbd> / <kbd>WASD</kbd> 移動、<kbd>Shift</kbd> 低速（当たり判定を表示）</li>
+        <li><kbd>X</kbd> ボム、<kbd>P</kbd> ポーズ、<kbd>Enter</kbd> スタート。ショットは自動です</li>
+        <li>スマホは画面をドラッグすると自機が追従します</li>
+        <li>敵弾をかすめると <strong>GRAZE</strong> でスコア加算。被弾すると残機が減り、パワーも下がります</li>
+        <li>アイテム：<span class="item-p">P</span> パワー、<span class="item-s">点</span> スコア、<span class="item-b">★</span> ボム補充（満タン時はスコア）</li>
+      </ul>
+      <div class="controls">
+        <button type="button" class="ctl primary" id="ctrlStart">スタート / リトライ</button>
+        <button type="button" class="ctl" id="ctrlPause">ポーズ</button>
+        <button type="button" class="ctl" id="ctrlSound" aria-pressed="true">サウンド ON</button>
+        <button type="button" class="ctl" id="ctrlBomb">ボム (X)</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>ステージ構成</h2>
+      <p><strong>道中（約50秒）</strong> — 直進・蛇行・包囲・交差のウェーブ。難易度で密度が変わります。</p>
+      <p><strong>ボス「神罪閣下親王」3形態</strong></p>
+      <ul>
+        <li>第1形態：二重螺旋弾＋狙撃弾</li>
+        <li>第2形態：全方位リング＋扇弾幕</li>
+        <li>第3形態：高速螺旋＋リング＋狙撃の複合弾幕</li>
+      </ul>
+      <p>ボムは敵弾を全消去してダメージを与え、短時間無敵になります。</p>
+    </section>
+
+    <section class="card">
+      <h2>スコアのコツ</h2>
+      <ul>
+        <li>グレイズは500点から、回数を重ねるほど増えます</li>
+        <li>点アイテムは画面上部で回収すると3倍になります</li>
+        <li>ボムを使わずに形態を破ると 50,000点ボーナス</li>
+        <li>クリア時は残りのボムと残機がボーナスになります</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+</body>
+</html>

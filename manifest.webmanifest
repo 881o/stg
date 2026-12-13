@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "弾幕シューティングゲーム",
+  "short_name": "弾幕STG",
+  "description": "縦スクロール弾幕シューティングゲーム",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070812",
+  "theme_color": "#070812",
+  "categories": ["games"],
+  "icons": [
+    {
+      "src": "image/icon.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
